@@ -53,8 +53,9 @@ class ThreadsClient:
             raise ThreadsAPIError(f"{method} {path} 失敗 (HTTP {e.code}): {msg}") from None
 
     # --- publishing ------------------------------------------------------
-    def create_container(self, text: str, image_url: str | None = None) -> str:
-        params = {"text": text}
+    def create_container(self, text: str, image_url: str | None = None,
+                         topic_tag: str | None = None) -> str:
+        params = {"text": text, "topic_tag": topic_tag or None}
         if image_url:
             params.update(media_type="IMAGE", image_url=image_url)
         else:
@@ -89,8 +90,16 @@ class ThreadsClient:
             raise ThreadsAPIError(f"投稿IDが返りませんでした: {res}")
         return res["id"]
 
-    def post(self, text: str, image_url: str | None = None) -> str:
-        container_id = self.create_container(text, image_url)
+    def post(self, text: str, image_url: str | None = None,
+             topic_tag: str | None = None) -> str:
+        try:
+            container_id = self.create_container(text, image_url, topic_tag)
+        except ThreadsAPIError as e:
+            if not topic_tag:
+                raise
+            # トピック指定が原因で失敗しても、投稿自体は止めない
+            print(f"[注意] トピック「{topic_tag}」付きで失敗したので、トピックなしで再試行: {e}")
+            container_id = self.create_container(text, image_url)
         self.wait_until_ready(container_id)
         return self.publish(container_id)
 

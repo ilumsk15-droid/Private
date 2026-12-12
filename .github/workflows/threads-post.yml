@@ -35,6 +35,7 @@ jobs:
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           DISCLOSURE: ${{ vars.DISCLOSURE }}
+          TOPIC_TAG: ${{ vars.TOPIC_TAG }}
           MAX_PER_RUN: ${{ vars.MAX_PER_RUN }}
           MIN_INTERVAL_MINUTES: ${{ vars.MIN_INTERVAL_MINUTES }}
         run: |

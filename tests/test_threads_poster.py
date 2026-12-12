@@ -57,6 +57,12 @@ class ComposeTest(unittest.TestCase):
         self.assertTrue(compose(Item("a", "¥2980", "https://amzn.to/x"),
                                 allow_price=True).ok)
 
+    def test_no_link_post_has_no_disclosure(self):
+        c = compose(Item("tip", "冬の保湿、みんなどうしてる？"))
+        self.assertTrue(c.ok)
+        self.assertEqual(c.text, "冬の保湿、みんなどうしてる？")
+        self.assertEqual(c.warnings, [])
+
     def test_placeholder_url_rejected(self):
         self.assertFalse(compose(Item("a", "x", "https://amzn.to/XXXXXXX")).ok)
 
@@ -101,7 +107,8 @@ class QueueTest(unittest.TestCase):
 
     def args(self, **kw):
         base = dict(queue=self.csv, state=self.state, disclosure="【PR】",
-                    allow_price=False, dry_run=False, max=1, min_interval=120)
+                    allow_price=False, dry_run=False, max=1, min_interval=120,
+                    topic="美容")
         base.update(kw)
         return Namespace(**base)
 
@@ -159,6 +166,19 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(body["image_url"], ["https://img/x.jpg"])
         self.assertTrue(opener.calls[-1].full_url.endswith("/me/threads_publish"))
         self.assertEqual(sleeps, [5])
+
+    def test_topic_tag_sent_and_fallback(self):
+        opener = FakeOpener([{"id": "c1"}, {"status": "FINISHED"}, {"id": "p1"}])
+        ThreadsClient("tok", opener=opener).post("hi", topic_tag="美容")
+        body = urllib.parse.parse_qs(opener.calls[0].data.decode())
+        self.assertEqual(body["topic_tag"], ["美容"])
+
+        err = urllib.error.HTTPError("u", 400, "bad", {},
+                                     io.BytesIO(b'{"error":{"message":"Invalid parameter"}}'))
+        opener = FakeOpener([err, {"id": "c2"}, {"status": "FINISHED"}, {"id": "p2"}])
+        self.assertEqual(ThreadsClient("tok", opener=opener).post("hi", topic_tag="美容"), "p2")
+        retry = urllib.parse.parse_qs(opener.calls[1].data.decode())
+        self.assertNotIn("topic_tag", retry)
 
     def test_error_message_hides_token(self):
         err = urllib.error.HTTPError(

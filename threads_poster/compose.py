@@ -80,6 +80,7 @@ def compose(item: Item, disclosure: str = "#PR",
         errors.append("text が空です")
 
     url = item.url.strip()
+    has_link = bool(url or URL_PATTERN.search(body))
     if url:
         if url not in body:
             body = f"{body}\n{url}"
@@ -87,11 +88,10 @@ def compose(item: Item, disclosure: str = "#PR",
             errors.append("url がサンプルのままです。自分のアソシエイトリンクに置き換えてください")
         elif not _is_amazon(url):
             warnings.append(f"url がAmazonのリンクではありません: {url}")
-    elif not URL_PATTERN.search(body):
-        warnings.append("リンクがありません（url列が空）")
 
-    # 広告表記（ステマ規制 / Amazonアソシエイト規約）は先頭に付ける
-    if disclosure and disclosure not in body:
+    # 広告表記（ステマ規制 / Amazonアソシエイト規約）は、リンク付きの投稿の先頭に付ける。
+    # リンクなしの普段の投稿（コツ・質問など）には付けない
+    if has_link and disclosure and disclosure not in body:
         body = f"{disclosure}{body}" if disclosure.endswith("】") else f"{disclosure} {body}"
 
     if not allow_price and PRICE_PATTERN.search(item.text):

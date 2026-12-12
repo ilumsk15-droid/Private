@@ -32,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--state", default=os.environ.get("POST_STATE") or "data/posted.json")
     p.add_argument("--disclosure", default=os.environ.get("DISCLOSURE") or "#PR",
                    help="広告表記（既定: #PR）")
+    p.add_argument("--topic", default=os.environ.get("TOPIC_TAG") or "美容",
+                   help="Threadsのトピック（既定: 美容。空文字でなし）")
     p.add_argument("--allow-price", action="store_true",
                    help="価格表記チェックを無効にする（PA-API等で取得した価格の場合のみ）")
     sub = p.add_subparsers(dest="command", required=True)
@@ -112,7 +114,7 @@ def cmd_post(args, now: datetime | None = None, client: ThreadsClient | None = N
             posted += 1
             continue
         client = client or _client()
-        post_id = client.post(c.text, item.image_url or None)
+        post_id = client.post(c.text, item.image_url or None, args.topic or None)
         state.mark(item.id, post_id, now)
         print(f"[投稿] {item.id} → {post_id}")
         posted += 1
