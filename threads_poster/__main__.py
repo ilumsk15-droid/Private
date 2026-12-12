@@ -3,6 +3,7 @@
   python -m threads_poster check            # CSVをチェック（投稿しない）
   python -m threads_poster post --dry-run   # 次に投稿される内容を表示
   python -m threads_poster post             # 投稿する
+  python -m threads_poster generate         # 商品リストから投稿文を自動作成
   python -m threads_poster limit            # 24時間の投稿枠を確認
   python -m threads_poster refresh-token    # 長期トークンを延長
 """
@@ -44,6 +45,14 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--min-interval", type=int,
                       default=_env_int("MIN_INTERVAL_MINUTES", 120),
                       help="前回投稿からの最低間隔（分, 既定: 120）")
+
+    gen = sub.add_parser("generate", help="products.csv から投稿文をClaudeで作成")
+    gen.add_argument("--products", default=os.environ.get("PRODUCTS") or "data/products.csv")
+    gen.add_argument("--style", default=os.environ.get("STYLE_EXAMPLES") or "data/style_examples.txt",
+                     help="過去の投稿（文体の参考、空行区切り）")
+    gen.add_argument("--limit", type=int, default=_env_int("GENERATE_LIMIT", 5),
+                     help="1回で作る最大件数（既定: 5）")
+    gen.add_argument("--dry-run", action="store_true", help="作るだけで保存しない")
 
     sub.add_parser("limit", help="投稿枠（24時間で250件）の使用状況")
     sub.add_parser("refresh-token", help="長期トークンを延長")
@@ -113,6 +122,26 @@ def cmd_post(args, now: datetime | None = None, client: ThreadsClient | None = N
     return 0
 
 
+def cmd_generate(args) -> int:
+    import anthropic
+
+    from .generate import run
+    try:
+        return run(args.products, args.queue, disclosure=args.disclosure,
+                   style_path=args.style, limit=args.limit, dry_run=args.dry_run)
+    except anthropic.AuthenticationError:
+        print("エラー: Claude APIの認証に失敗しました（ANTHROPIC_API_KEY を確認）", file=sys.stderr)
+    except anthropic.RateLimitError:
+        print("エラー: Claude APIの利用上限に達しました。時間をおいて再実行してください", file=sys.stderr)
+    except anthropic.APIStatusError as e:
+        print(f"エラー: Claude API (HTTP {e.status_code}): {e.message}", file=sys.stderr)
+    except anthropic.APIConnectionError:
+        print("エラー: Claude APIに接続できませんでした", file=sys.stderr)
+    except anthropic.AnthropicError as e:
+        print(f"エラー: {e}", file=sys.stderr)
+    return 1
+
+
 def cmd_limit(args) -> int:
     info = _client().publishing_limit()
     total = (info.get("config") or {}).get("quota_total", 250)
@@ -131,7 +160,7 @@ def cmd_refresh(args) -> int:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    handlers = {"check": cmd_check, "post": cmd_post,
+    handlers = {"check": cmd_check, "post": cmd_post, "generate": cmd_generate,
                 "limit": cmd_limit, "refresh-token": cmd_refresh}
     try:
         return handlers[args.command](args)

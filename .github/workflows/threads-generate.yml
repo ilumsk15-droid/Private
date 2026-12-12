@@ -1,0 +1,55 @@
+name: Threads 投稿文の自動作成
+
+on:
+  schedule:
+    # 毎日 日本時間 6:47（cronはUTC）
+    - cron: "47 21 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "dry-run（作るだけで保存しない）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threads-bot
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: 投稿文を作成
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DISCLOSURE: ${{ vars.DISCLOSURE }}
+          GENERATE_LIMIT: ${{ vars.GENERATE_LIMIT }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::Secret ANTHROPIC_API_KEY が未設定のため作成しません"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m threads_poster generate --dry-run
+          else
+            python -m threads_poster generate
+          fi
+
+      - name: 投稿キューを保存
+        if: always()
+        run: |
+          git diff --quiet -- data/posts.csv && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posts.csv
+          git commit -m "投稿文を自動作成"
+          git push

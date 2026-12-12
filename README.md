@@ -1,6 +1,7 @@
-# Threads アフィリエイト自動投稿（美容アカウント用）
+# Threads アフィリエイト自動投稿（@yuna_beautymemo 用）
 
-`data/posts.csv` に書いた投稿を、Threads公式APIで1件ずつ自動投稿します。
+1. **自動作成**: `data/products.csv` に商品を書くと、毎朝 6:47 に Claude が投稿文を作って `data/posts.csv` に追加します。
+2. **自動投稿**: `data/posts.csv` の投稿を、Threads公式APIで1件ずつ自動投稿します。
 GitHub Actions が日本時間 8:13 / 12:13 / 19:13 / 21:13 に動き、1回につき1件、前回から2時間以上空けて投稿します。
 
 自動フォロー・自動いいね・自動コメントは、Threadsの規約違反でアカウント凍結
@@ -27,14 +28,39 @@ GitHub Actions が日本時間 8:13 / 12:13 / 19:13 / 21:13 に動き、1回に�
    （自分のアカウントに投稿するだけなら、アプリ審査は不要です）
 4. **長期アクセストークン（60日）を取得**
    開発者画面の「Threads API → ユーザートークン生成ツール」で美容アカウントのトークンを発行。
-5. **GitHubに登録**
-   リポジトリの Settings → Secrets and variables → Actions →
-   Secret `THREADS_ACCESS_TOKEN` にトークンを貼る。**チャットやファイルには貼らないでください。**
-6. **Amazonアソシエイト側**
-   Threadsアカウントを「Webサイト/モバイルアプリ」リストに登録し、プロフィールに
-   「Amazonのアソシエイトとして、[アカウント名]は適格販売により収入を得ています。」と記載。
+5. **Claude APIキーを取得**
+   [platform.claude.com](https://platform.claude.com/) の「API Keys」でキーを作成（従量課金。目安は1投稿あたり数円）。
+6. **GitHubに登録**
+   リポジトリの Settings → Secrets and variables → Actions → New repository secret で、
+   `THREADS_ACCESS_TOKEN` と `ANTHROPIC_API_KEY` を登録。**チャットやファイルには貼らないでください。**
+7. **Amazonアソシエイト側**（連携済み）
+   プロフィールに「Amazonのアソシエイトとして、yuna_beautymemoは適格販売により収入を得ています。」
+   の記載があるか確認してください。
 
-## 使い方
+## 使い方① 商品を登録して自動作成
+
+`data/products.csv` に1行1商品で追加します。
+
+| 列 | 必須 | 内容 |
+|---|---|---|
+| id | ○ | 重複しない名前（例: `cream-001`） |
+| name | ○ | 商品名 |
+| url | ○ | アソシエイトリンク（SiteStripeの `amzn.to/…`） |
+| notes |  | **自分の使用感・特徴のメモ**。ここに書いたことだけが体験として使われます |
+| image_url / not_before |  | 下の posts.csv と同じ |
+
+- メモが空だと「気になってる」「人気らしい」のような紹介文になります（使ってない商品の体験談は作りません。ステマ・景表法対策）。
+- 価格・薬機法NG表現が入った下書きは、指摘して最大3回書き直させます。直らなければ追加しません。
+- `data/style_examples.txt` に過去の投稿を空行区切りで貼ると、その文体に寄せます。
+- 作った投稿は `posts.csv` に入り、そのまま自動投稿されます。気になるものは投稿前に `posts.csv` で直すか消してください。
+
+```bash
+pip install -r requirements.txt
+python -m threads_poster generate --dry-run   # 作るだけ（保存しない）
+python -m threads_poster generate             # posts.csv に追加
+```
+
+## 使い方② 自分で書いて投稿
 
 `data/posts.csv` に1行1投稿で追加します（Excel・Googleスプレッドシートで編集してCSV保存でOK）。
 
@@ -56,7 +82,7 @@ python -m threads_poster limit            # 24時間の投稿枠（250件）の�
 python -m threads_poster refresh-token    # トークン延長（50日ごとくらいに）
 ```
 
-GitHubの Actions タブ →「Threads 自動投稿」→ Run workflow でも実行できます（初期値は dry-run）。
+GitHubの Actions タブ →「Threads 自動投稿」「Threads 投稿文の自動作成」→ Run workflow でも実行できます（初期値は dry-run）。
 
 ### 設定（Settings → Variables、任意）
 
@@ -65,6 +91,7 @@ GitHubの Actions タブ →「Threads 自動投稿」→ Run workflow でも実
 | `DISCLOSURE` | `【PR】` | 広告表記。`#PR` にすると末尾に付く |
 | `MAX_PER_RUN` | `1` | 1回で投稿する件数 |
 | `MIN_INTERVAL_MINUTES` | `120` | 前回投稿からの最低間隔（分） |
+| `GENERATE_LIMIT` | `5` | 1日に自動作成する件数 |
 
 ## 注意
 

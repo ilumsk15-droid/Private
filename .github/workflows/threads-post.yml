@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: threads-post
+  group: threads-bot
   cancel-in-progress: false
 
 jobs:
