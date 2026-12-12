@@ -27,7 +27,7 @@ Amazonアソシエイトのリンク付きで、商品を紹介する短い投�
 - 友達に話すような、やわらかい口語。絵文字は1〜2個まで。
 - 本文は60〜200文字くらい。改行は2回まで。
 - ハッシュタグは付けないか、付けても1つだけ（Threadsはトピックタグが1つ）。
-- 「【PR】」とURLは自動で付くので、本文には書かないでください。
+- 先頭の「#PR」とURLは自動で付くので、本文には書かないでください。
 
 # 守ること（法律・規約）
 - 実際の使用感は、「メモ」に書かれている事実だけを使う。メモにない体験
@@ -45,7 +45,7 @@ Amazonアソシエイトのリンク付きで、商品を紹介する短い投�
 
 OUTPUT_SCHEMA = {
     "type": "object",
-    "properties": {"text": {"type": "string", "description": "投稿の本文（【PR】とURLは含めない）"}},
+    "properties": {"text": {"type": "string", "description": "投稿の本文（#PRとURLは含めない）"}},
     "required": ["text"],
     "additionalProperties": False,
 }

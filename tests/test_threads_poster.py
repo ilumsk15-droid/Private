@@ -39,15 +39,17 @@ class ComposeTest(unittest.TestCase):
     def test_adds_disclosure_and_url(self):
         c = compose(Item("a", "いい商品", "https://amzn.to/abc"))
         self.assertTrue(c.ok)
+        self.assertEqual(c.text, "#PR いい商品\nhttps://amzn.to/abc")
+        c = compose(Item("a", "いい商品", "https://amzn.to/abc"), disclosure="【PR】")
         self.assertEqual(c.text, "【PR】いい商品\nhttps://amzn.to/abc")
 
     def test_does_not_duplicate_disclosure(self):
-        c = compose(Item("a", "【PR】いい商品", "https://amzn.to/abc"))
-        self.assertEqual(c.text.count("【PR】"), 1)
+        c = compose(Item("a", "#PR いい商品", "https://amzn.to/abc"))
+        self.assertEqual(c.text.count("#PR"), 1)
 
-    def test_hashtag_disclosure_goes_last(self):
+    def test_hashtag_disclosure_goes_first(self):
         c = compose(Item("a", "いい商品", "https://amzn.to/abc"), disclosure="#PR")
-        self.assertTrue(c.text.endswith("#PR"))
+        self.assertTrue(c.text.startswith("#PR いい商品"))
 
     def test_rejects_price(self):
         for t in ("今なら1,980円", "¥2980", "１万円以下"):

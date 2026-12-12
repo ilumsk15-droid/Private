@@ -30,8 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--queue", default=os.environ.get("POST_QUEUE") or "data/posts.csv")
     p.add_argument("--state", default=os.environ.get("POST_STATE") or "data/posted.json")
-    p.add_argument("--disclosure", default=os.environ.get("DISCLOSURE") or "【PR】",
-                   help="広告表記（既定: 【PR】）")
+    p.add_argument("--disclosure", default=os.environ.get("DISCLOSURE") or "#PR",
+                   help="広告表記（既定: #PR）")
     p.add_argument("--allow-price", action="store_true",
                    help="価格表記チェックを無効にする（PA-API等で取得した価格の場合のみ）")
     sub = p.add_subparsers(dest="command", required=True)

@@ -70,7 +70,7 @@ def beauty_warnings(text: str) -> list[str]:
     return out
 
 
-def compose(item: Item, disclosure: str = "【PR】",
+def compose(item: Item, disclosure: str = "#PR",
             allow_price: bool = False) -> Composed:
     body = item.text.strip()
     errors: list[str] = []
@@ -90,9 +90,9 @@ def compose(item: Item, disclosure: str = "【PR】",
     elif not URL_PATTERN.search(body):
         warnings.append("リンクがありません（url列が空）")
 
-    # 広告表記（ステマ規制 / Amazonアソシエイト規約）。【PR】形式は先頭、#PR形式は末尾
+    # 広告表記（ステマ規制 / Amazonアソシエイト規約）は先頭に付ける
     if disclosure and disclosure not in body:
-        body = f"{disclosure}{body}" if disclosure.startswith("【") else f"{body}\n{disclosure}"
+        body = f"{disclosure}{body}" if disclosure.endswith("】") else f"{disclosure} {body}"
 
     if not allow_price and PRICE_PATTERN.search(item.text):
         errors.append(
