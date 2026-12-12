@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .env
 data/*.tmp
+rakuten/.env
+rakuten/data/kakei_raw/*
+!rakuten/data/kakei_raw/README.md
