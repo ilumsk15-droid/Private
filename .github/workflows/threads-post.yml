@@ -2,7 +2,7 @@ name: Threads 自動投稿
 
 on:
   schedule:
-    # 日本時間 8:13 / 12:13 / 19:13 / 21:13（cronはUTC）
+    # 日本時間 8:13 / 12:13 / 19:13 / 21:13（cronはUTC） 
     - cron: "13 23,3,10,12 * * *"
   workflow_dispatch:
     inputs:
